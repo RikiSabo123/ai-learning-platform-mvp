@@ -90,11 +90,10 @@ exports.getAllPromptsForAdmin = async (req, res, next) => {
 //Get prompt by id
 exports.getPromptById = async (req, res, next) => {
     try {
-        const promptId = req.query.id;
+        const prompt = await promptService.getPromptById(req.query.id);
         if (prompt.userId !== req.user.id && req.user.role !== 'admin') {
             return res.status(403).json({ message: "אינך מורשה לצפות בפרומפט זה" });
         }
-        const prompt = await promptService.getPromptById(promptId);
         res.status(200).json({ message: 'Prompt fetched successfully', prompt });
     } catch (error) {
         next(error);

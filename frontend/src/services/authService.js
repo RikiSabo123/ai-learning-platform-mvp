@@ -8,15 +8,14 @@ export const authService = {
     },
 
     // login function
-    login: async (phone) => {
-        const response = await api.post('/users/login', { phone });
+    login: async (phone, password) => {
+        const response = await api.post('/users/login', { phone, password });
         return response.data;
     },
 
     // logout function
     logout: async () => {
         const response = await api.post('/users/logout');
-        localStorage.removeItem('token');
         return response.data;
     }
 };

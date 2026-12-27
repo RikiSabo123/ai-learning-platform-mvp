@@ -20,14 +20,17 @@ const validateParams = (schema) => {
         next();
     };
 };
-// Joi schema for validating userId parameter
-const userIdParamSchema = Joi.object({
-    userId: Joi.number().integer().positive().required()
-});
 // Joi schemas for validating user registration and prompt creation
 const userRegistrationSchema = Joi.object({
     name: Joi.string().min(2).required(),
     phone: Joi.string().pattern(/^\+?[0-9]{9,15}$/).required(),
+    // bcrypt ignores everything after 72 bytes
+    password: Joi.string().min(8).max(72, 'utf8').required(),
+});
+// Joi schema for validating login. The phone is free text, because the admin's phone is "admin".
+const userLoginSchema = Joi.object({
+    phone: Joi.string().required(),
+    password: Joi.string().required()
 });
 // Joi schema for validating prompt creation
 const promptSchema = Joi.object({
@@ -36,5 +39,5 @@ const promptSchema = Joi.object({
     subCategoryId: Joi.number().integer().positive().required(),
     prompt: Joi.string().min(3).required()
 });
-module.exports = { validateBody, validateParams, userRegistrationSchema, promptSchema, userIdParamSchema };
+module.exports = { validateBody, validateParams, userRegistrationSchema, userLoginSchema, promptSchema };
 

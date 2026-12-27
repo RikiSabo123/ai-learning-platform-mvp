@@ -1,54 +1,42 @@
-const { User, Prompt } = require('../models');
+const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { User, Prompt } = require('../models');
 
-const ADMIN_PHONE = process.env.ADMIN_PHONE || 'admin';
-const ADMIN_NAME = process.env.ADMIN_NAME || 'Admin';
-const ADMIN_ROLE = process.env.ADMIN_ROLE || 'admin';
+const httpError = (statusCode, message) => Object.assign(new Error(message), { statusCode });
 
 exports.generateToken = (user) => {
     return jwt.sign(
-        { id: user.id, role: user.role }, 
-        process.env.JWT_SECRET, 
+        { id: user.id, role: user.role },
+        process.env.JWT_SECRET,
         { expiresIn: '1d' }
     );
 };
-exports.login = async (phone) => {
-    let user = await User.findOne({ where: { phone } });
 
-    if (!user) {
-        if (phone === ADMIN_PHONE) {
-            user = await User.create({ name: ADMIN_NAME, phone: ADMIN_PHONE, role: ADMIN_ROLE });
-        } else {
-            throw new Error('User not found');
-        }
+// The role comes only from the database. The admin user is created by the seeder.
+exports.login = async (phone, password) => {
+    const user = await User.scope('withPassword').findOne({ where: { phone } });
+    const passwordMatches = Boolean(user?.passwordHash) && await bcrypt.compare(password, user.passwordHash);
+    // Same answer for an unknown phone and a wrong password.
+    if (!passwordMatches) {
+        throw httpError(401, 'Invalid phone or password');
     }
-
-    if (phone === ADMIN_PHONE && user.role !== ADMIN_ROLE) {
-        user.role = ADMIN_ROLE;
-        await user.save();
-    }
-
-    const token = exports.generateToken(user);
-
-    return { user, token };
+    return { user, token: exports.generateToken(user) };
 };
 
-
 //User registration
-exports.register = async (userData) => {
-    const { name, phone, role } = userData;
-    if (!name || !phone) {
-        throw new Error('Name and phone are required');
+exports.register = async ({ name, phone, password }) => {
+    const passwordHash = await bcrypt.hash(password, 10);
+    try {
+        const user = await User.create({ name, phone, passwordHash, role: 'user' });
+        return { id: user.id, name: user.name, phone: user.phone, role: user.role };
+    } catch (error) {
+        // The unique index on phone decides, so two parallel requests cannot both succeed.
+        if (error.name === 'SequelizeUniqueConstraintError') {
+            throw httpError(409, 'User with this phone number already exists');
+        }
+        throw error;
     }
-
-    // Check if user already exists
-    const existingUser = await User.findOne({ where: { phone } });
-    if (existingUser) {
-        throw new Error('User with this phone number already exists');
-    }
-    const user = await User.create({ name, phone, role: role || 'user' });
-    return user;
-}
+};
 
 //Get user history
 exports.getUserHistory = async (userId) => {

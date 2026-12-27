@@ -3,8 +3,7 @@ const userService = require('../services/userService');
 //User registration
 exports.register = async (req, res, next) => {
     try {
-        const userData = req.body;
-        const user = await userService.register({ ...userData, role: 'user' });
+        const user = await userService.register(req.body);
         res.status(201).json({ message: 'User registered successfully', user });
     }
     catch (error) {
@@ -34,25 +33,22 @@ exports.getAllUsersForAdmin = async (req, res, next) => {
 // Login function
 exports.login = async (req, res, next) => {
     try {
-        const { phone } = req.body;
+        const { phone, password } = req.body;
 
-        const result = await userService.login(phone);
+        const result = await userService.login(phone, password);
 
         const isProduction = process.env.NODE_ENV === 'production';
         const cookieOptions = {
             httpOnly: true,
             secure: isProduction,
+            sameSite: isProduction ? 'none' : 'lax',
             maxAge: 24 * 60 * 60 * 1000
         };
-        if (isProduction) {
-            cookieOptions.sameSite = 'none';
-        }
 
         res.cookie('token', result.token, cookieOptions);
 
         return res.status(200).json({
             message: "Login successful",
-            token: result.token,
             user: {
                 id: result.user.id,
                 name: result.user.name,
