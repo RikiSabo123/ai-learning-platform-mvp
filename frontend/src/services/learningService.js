@@ -47,13 +47,11 @@ export const learningService = {
     }
     // streaming prompt
     ,streamPrompt: async (data) => {
-        const token = localStorage.getItem('token');
         return fetch("http://localhost:3000/api/ai/stream", {
             method: "POST",
             credentials: 'include',
             headers: {
-                "Content-Type": "application/json",
-                ...(token ? { Authorization: `Bearer ${token}` } : {})
+                "Content-Type": "application/json"
             },
             body: JSON.stringify(data)
         });

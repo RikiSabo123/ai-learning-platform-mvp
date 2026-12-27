@@ -19,6 +19,7 @@ module.exports = (sequelize, DataTypes) => {
   User.init({
     name: DataTypes.STRING,
     phone: DataTypes.STRING,
+    passwordHash: DataTypes.STRING,
     role: {
       type: DataTypes.STRING,
       allowNull: false,
@@ -27,7 +28,10 @@ module.exports = (sequelize, DataTypes) => {
   }, {
     sequelize,
     modelName: 'User',
-    timestamps: false
+    timestamps: false,
+    // Queries never return the hash, unless they ask for it with the withPassword scope.
+    defaultScope: { attributes: { exclude: ['passwordHash'] } },
+    scopes: { withPassword: {} }
   });
   return User;
 };

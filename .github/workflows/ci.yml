@@ -70,7 +70,7 @@ jobs:
           JWT_EXPIRES_IN=1h
           ADMIN_PHONE=admin
           ADMIN_NAME=Admin
-          ADMIN_ROLE=admin
+          ADMIN_PASSWORD=ci-admin-password
           NODE_ENV=development
           EOF
 
@@ -93,6 +93,19 @@ jobs:
             "SELECT count(*) FROM \"Users\" WHERE role = 'admin'" | grep -qx 1
           docker compose exec -T db psql -U DB_admin -d ai_platform_db -tAc \
             "SELECT count(*) FROM \"Categories\"" | grep -vqx 0
+
+      - name: Check login, permissions and history
+        run: |
+          api=http://localhost:3000/api/users
+          post() { curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' "$@"; }
+          test "$(post -d '{"phone":"admin"}' $api/login)" = 400
+          test "$(post -d '{"phone":"admin","password":"wrong-password"}' $api/login)" = 401
+          test "$(post -c admin.txt -d '{"phone":"admin","password":"ci-admin-password"}' $api/login)" = 200
+          test "$(post -b admin.txt $api/all)" = 200
+          test "$(post -d '{"name":"Dana","phone":"0500000000","password":"dana-password"}' $api/register)" = 201
+          test "$(post -c dana.txt -d '{"phone":"0500000000","password":"dana-password"}' $api/login)" = 200
+          test "$(post -b dana.txt $api/history)" = 200
+          test "$(post -b dana.txt $api/all)" = 403
 
       - name: Check that the frontend is served
         run: |

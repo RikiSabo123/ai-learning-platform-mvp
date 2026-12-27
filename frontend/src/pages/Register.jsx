@@ -5,8 +5,10 @@ import { authService } from "../services/authService"; // שינוי לשירו�
 const Register = () => {
     const [userData, setUserData] = useState({
         name: '',
-        phone: ''
+        phone: '',
+        password: ''
     });
+    const [isNewUser, setIsNewUser] = useState(true);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const navigate = useNavigate();
@@ -25,27 +27,19 @@ const Register = () => {
         setError('');
         setLoading(true);
 
-        if (!userData.name.trim() || !userData.phone.trim()) {
+        if ((isNewUser && !userData.name.trim()) || !userData.phone.trim() || !userData.password) {
             setError('כל השדות חובה!');
             setLoading(false);
             return;
         }
 
         try {
-            let data;
-            try {
-                data = await authService.login(userData.phone);
-            } catch (err) {
-                if (err.response?.status === 404 || err.response?.data?.message === 'User not found') {
-                    await authService.register({ name: userData.name, phone: userData.phone });
-                    data = await authService.login(userData.phone);
-                } else {
-                    throw err;
-                }
+            if (isNewUser) {
+                await authService.register(userData);
             }
+            const data = await authService.login(userData.phone, userData.password);
 
             if (data && data.user && data.user.id) {
-                localStorage.setItem('token', data.token);
                 localStorage.setItem('userName', data.user.name);
                 localStorage.setItem('userId', data.user.id);
                 localStorage.setItem('userRole', data.user.role || 'user');
@@ -83,21 +77,23 @@ const Register = () => {
                         Start Learning Today
                     </Typography>
                     <Typography variant="body2" color="textSecondary" sx={{ marginBottom: 4 }}>
-                        Create your account or login. To login as admin, use phone: <strong>admin</strong>
+                        {isNewUser ? 'Create your account' : 'Log in to your account'}
                     </Typography>
 
                     <form onSubmit={handleSubmit} noValidate>
-                        <TextField
-                            type="text"
-                            name="name"
-                            label="Full Name"
-                            variant="outlined"
-                            value={userData.name}
-                            onChange={handleChange}
-                            fullWidth
-                            required
-                            sx={{ marginBottom: 2.5 }}
-                        />
+                        {isNewUser && (
+                            <TextField
+                                type="text"
+                                name="name"
+                                label="Full Name"
+                                variant="outlined"
+                                value={userData.name}
+                                onChange={handleChange}
+                                fullWidth
+                                required
+                                sx={{ marginBottom: 2.5 }}
+                            />
+                        )}
 
                         <TextField
                             type="text"
@@ -106,6 +102,20 @@ const Register = () => {
                             variant="outlined"
                             value={userData.phone}
                             onChange={handleChange}
+                            fullWidth
+                            required
+                            sx={{ marginBottom: 2.5 }}
+                        />
+
+                        <TextField
+                            type="password"
+                            name="password"
+                            label="Password"
+                            variant="outlined"
+                            value={userData.password}
+                            onChange={handleChange}
+                            autoComplete={isNewUser ? 'new-password' : 'current-password'}
+                            helperText={isNewUser ? '8 characters or more' : ''}
                             fullWidth
                             required
                             sx={{ marginBottom: 2.5 }}
@@ -137,7 +147,15 @@ const Register = () => {
                                 }
                             }}
                         >
-                            {loading ? <CircularProgress size={26} color="inherit" /> : 'Create Account'}
+                            {loading ? <CircularProgress size={26} color="inherit" /> : isNewUser ? 'Create Account' : 'Log In'}
+                        </Button>
+                        <Button
+                            type="button"
+                            fullWidth
+                            sx={{ marginTop: 1.5, textTransform: 'none' }}
+                            onClick={() => { setIsNewUser(!isNewUser); setError(''); }}
+                        >
+                            {isNewUser ? 'I already have an account' : 'Create a new account'}
                         </Button>
                     </form>
                 </Paper>

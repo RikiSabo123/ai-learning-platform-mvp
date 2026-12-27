@@ -136,13 +136,11 @@ export const UserDashboard = () => {
         try {
             const userId = localStorage.getItem("userId");
 
-            const token = localStorage.getItem('token');
             const res = await fetch("http://localhost:3000/api/ai/stream", {
                 method: "POST",
                 credentials: 'include',
                 headers: {
-                    "Content-Type": "application/json",
-                    ...(token ? { Authorization: `Bearer ${token}` } : {})
+                    "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
                     userId,

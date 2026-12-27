@@ -133,8 +133,12 @@ JWT_EXPIRES_IN
 
 ADMIN_PHONE
 ADMIN_NAME
-ADMIN_ROLE
+ADMIN_PASSWORD
 ```
+
+---
+
+`ADMIN_PASSWORD` must have 8 characters or more. Users that were created before passwords were added cannot log in.
 
 ---
 
@@ -142,8 +146,8 @@ ADMIN_ROLE
 
 Authentication
 
-- Register
-- Login
+- Register with name, phone and password (hashed with bcrypt)
+- Login with phone and password. The token is only in an HTTP-only cookie
 - Logout
 
 AI
